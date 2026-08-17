@@ -24,7 +24,7 @@ app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : "*" }));
 app.use(express.json());
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
-
+app.get('/', (req, res) => res.send('Server is running successfully!'));
 app.use("/api/auth", authRoutes);
 app.use("/api/menu", menuRoutes);
 app.use("/api/tables", tableRoutes);
