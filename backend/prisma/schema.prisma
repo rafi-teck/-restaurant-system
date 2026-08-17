@@ -1,0 +1,88 @@
+// Prisma schema for the restaurant ordering system
+// Run `npx prisma migrate dev` after setting DATABASE_URL in .env
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  KITCHEN
+}
+
+enum OrderStatus {
+  PENDING     // customer placed it, not yet acknowledged by kitchen
+  IN_KITCHEN  // kitchen is preparing
+  READY       // ready to serve
+  SERVED      // delivered to table
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+model RestaurantTable {
+  id        String   @id @default(uuid())
+  label     String   // e.g. "Table 4"
+  qrToken   String   @unique // random token embedded in the QR code URL
+  isActive  Boolean  @default(true)
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model MenuCategory {
+  id        String     @id @default(uuid())
+  name      String
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id          String       @id @default(uuid())
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  categoryId  String
+  name        String
+  price       Int          // stored in the smallest currency unit (taka, whole number)
+  isAvailable Boolean      @default(true)
+  imageUrl    String?
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id         String          @id @default(uuid())
+  table      RestaurantTable @relation(fields: [tableId], references: [id])
+  tableId    String
+  status     OrderStatus     @default(PENDING)
+  items      OrderItem[]
+  subtotal   Int
+  vat        Int
+  service    Int
+  total      Int
+  note       String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model OrderItem {
+  id         String    @id @default(uuid())
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  menuItem   MenuItem  @relation(fields: [menuItemId], references: [id])
+  menuItemId String
+  nameSnap   String    // menu item name at time of order (survives menu edits)
+  priceSnap  Int        // price at time of order
+  qty        Int
+}
